@@ -2,6 +2,8 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import TopBar from "@/app/components/TopBar";
+import RatingBadge from "@/app/components/RatingBadge";
 
 type Review = {
   id: number;
@@ -22,20 +24,66 @@ type RestaurantData = {
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span aria-label={`${rating} out of 5`} className="text-accent">
-      {"★".repeat(rating)}
-      <span className="text-border">{"★".repeat(5 - rating)}</span>
+    <span aria-label={`${rating} out of 5`} className="text-sm tracking-tight">
+      <span className="text-star">{"★".repeat(rating)}</span>
+      <span className="text-star-empty">{"★".repeat(5 - rating)}</span>
     </span>
   );
 }
 
 function formatDate(iso: string) {
-  // Display only — formatting a date is not "maths" on the data.
   return new Date(iso).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+}
+
+function Avatar() {
+  return (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-section text-muted">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.42 0-8 2.69-8 6v2h16v-2c0-3.31-3.58-6-8-6Z" />
+      </svg>
+    </div>
+  );
+}
+
+function ReviewCard({
+  review,
+  highlighted = false,
+}: {
+  review: Review;
+  highlighted?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-2xl border bg-card p-4 ${
+        highlighted ? "border-brand/30 shadow-sm" : "border-border"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <Avatar />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold leading-tight">A Diner</p>
+              <p className="text-xs text-faint">Dined at Ludhiana Burrito</p>
+            </div>
+            <RatingBadge rating={review.rating} size="sm" />
+          </div>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-ink">
+            {review.comment}
+          </p>
+          <div className="mt-2 flex items-center gap-2 text-xs text-faint">
+            <Stars rating={review.rating} />
+            <span>·</span>
+            <span>{formatDate(review.createdAt)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function RestaurantPage({
@@ -59,104 +107,105 @@ export default function RestaurantPage({
 
   if (error) {
     return (
-      <main className="mx-auto w-full max-w-[560px] px-6 py-24">
-        <p className="text-muted">{error}</p>
-      </main>
+      <>
+        <TopBar />
+        <main className="mx-auto max-w-3xl px-5 py-24 text-center text-muted">
+          {error}
+        </main>
+      </>
     );
   }
 
   if (!data) {
     return (
-      <main className="mx-auto w-full max-w-[560px] px-6 py-24">
-        <p className="text-muted">Loading…</p>
-      </main>
+      <>
+        <TopBar />
+        <main className="mx-auto max-w-3xl px-5 py-24 text-center text-muted">
+          Loading…
+        </main>
+      </>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-[560px] px-6 py-16">
-      {/* Name, with cuisine + area underneath */}
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {data.cuisine} · {data.area}
-        </p>
-      </header>
+    <>
+      <TopBar />
 
-      {/* The average rating, large — the biggest thing on the page.
-          The backend handed us 4.3; we print 4.3. No calculation here. */}
-      <section className="mt-10 flex items-baseline gap-3">
-        {data.averageRating === null ? (
-          <span className="text-muted">No ratings yet</span>
-        ) : (
-          <>
-            <span className="text-6xl font-semibold tracking-tight">
-              {data.averageRating}
-            </span>
-            <span className="text-sm text-muted">
-              {data.totalReviews} review{data.totalReviews === 1 ? "" : "s"}
-            </span>
-          </>
-        )}
-      </section>
-
-      {data.totalReviews === 0 ? (
-        /* Empty state that invites the first review */
-        <section className="mt-12 rounded-xl border border-border bg-card p-8 text-center">
-          <p className="text-muted">No reviews yet. Be the first.</p>
-          <Link
-            href={`/review/${id}`}
-            className="mt-4 inline-block text-accent underline underline-offset-4"
-          >
-            Write a review →
-          </Link>
-        </section>
-      ) : (
-        <>
-          {/* Latest review — visually highlighted, sits apart from the rest */}
-          {data.latestReview && (
-            <section className="mt-10 rounded-xl border border-accent/30 bg-card p-5 shadow-sm">
-              <p className="text-xs uppercase tracking-wide text-accent">
-                Latest review
+      {/* Hero */}
+      <section className="bg-card">
+        <div className="mx-auto max-w-3xl px-5 pt-8 pb-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-extrabold tracking-tight">
+                {data.name}
+              </h1>
+              <p className="mt-1.5 text-muted">{data.cuisine}</p>
+              <p className="mt-0.5 flex items-center gap-1 text-sm text-faint">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
+                </svg>
+                {data.area}
               </p>
-              <div className="mt-2 flex items-center justify-between">
-                <Stars rating={data.latestReview.rating} />
-                <span className="text-xs text-muted">
-                  {formatDate(data.latestReview.createdAt)}
+            </div>
+
+            {data.averageRating !== null && (
+              <div className="flex flex-col items-end gap-1">
+                <RatingBadge rating={data.averageRating} size="lg" />
+                <span className="text-xs text-faint">
+                  {data.totalReviews} review{data.totalReviews === 1 ? "" : "s"}
                 </span>
               </div>
-              <p className="mt-2">{data.latestReview.comment}</p>
-            </section>
-          )}
-
-          {/* Older reviews — a plain list */}
-          {data.reviews.length > 0 && (
-            <section className="mt-8 space-y-4">
-              {data.reviews.map((review) => (
-                <div
-                  key={review.id}
-                  className="border-b border-border pb-4 last:border-0"
-                >
-                  <div className="flex items-center justify-between">
-                    <Stars rating={review.rating} />
-                    <span className="text-xs text-muted">
-                      {formatDate(review.createdAt)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm">{review.comment}</p>
-                </div>
-              ))}
-            </section>
-          )}
+            )}
+          </div>
 
           <Link
             href={`/review/${id}`}
-            className="mt-10 inline-block text-accent underline underline-offset-4"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-dark"
           >
-            Write a review →
+            <span className="text-base leading-none">★</span>
+            Rate this place
           </Link>
-        </>
-      )}
-    </main>
+        </div>
+      </section>
+
+      {/* Reviews */}
+      <main className="mx-auto max-w-3xl px-5 py-6">
+        <h2 className="mb-4 text-lg font-bold">
+          Reviews{" "}
+          <span className="font-normal text-faint">({data.totalReviews})</span>
+        </h2>
+
+        {data.totalReviews === 0 ? (
+          <div className="rounded-2xl border border-border bg-card p-10 text-center">
+            <p className="text-muted">No reviews yet.</p>
+            <Link
+              href={`/review/${id}`}
+              className="mt-4 inline-block rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark"
+            >
+              Be the first to review
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {data.latestReview && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand">
+                  Latest review
+                </p>
+                <ReviewCard review={data.latestReview} highlighted />
+              </div>
+            )}
+            {data.reviews.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
+          </div>
+        )}
+      </main>
+    </>
   );
 }
